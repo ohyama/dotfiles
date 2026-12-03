@@ -7,6 +7,12 @@
 #   2 行目: コンテキスト使用率（バー + % + トークン数）、
 #           5h / 7d レート制限使用率（バー + % + リセットまでの残り時間）
 #
+# コンテキスト使用率は、コンテキストウィンドウではなく、自動コンパクトの
+# サイズ（auto-compact window）に対する割合で表示します。1M のモデルでは
+# 自動コンパクトの既定のサイズが 400K のため、JSON の used_percentage は
+# 使わず、入力トークン数から計算します。会話によっては、このサイズを超えても
+# コンパクトされないため、100% を超えた値もそのまま表示します。
+#
 # 表示はすべて使用率ベースで、< 50% = 緑 / 50〜75% = 黄 / >= 75% = 赤 に
 # 色分けします。バーの幅は COLUMNS（ターミナル幅）の半分に収まるよう
 # 自動調整します。
@@ -118,6 +124,62 @@ model_label() {
   printf '%s%s' "$label" "${level:+ ($level)}"
 }
 
+# 自動コンパクトのサイズの指定値を、トークン数か auto に正規化して返す
+#   例: 400k -> 400000、1.5M -> 1500000、600000 -> 600000、auto -> auto
+#   解釈できない値は空文字を返す
+normalize_window() {
+  local value=$1
+  if [[ "$value" == "auto" ]]; then
+    printf 'auto'
+  elif [[ "$value" =~ ^([0-9]+(\.[0-9]+)?)([kKmM]?)$ ]]; then
+    local num=${BASH_REMATCH[1]} mult=1
+    case "${BASH_REMATCH[3]}" in
+      k|K) mult=1000 ;;
+      m|M) mult=1000000 ;;
+    esac
+    awk -v n="$num" -v m="$mult" 'BEGIN { printf "%d", n * m }'
+  fi
+}
+
+# 自動コンパクトのサイズ（使用率の分母）を返す
+#   次の順で最初に見つかった値を使う
+#     1. 環境変数 CLAUDE_CODE_AUTO_COMPACT_WINDOW
+#     2. settings.json の modelSettings.<モデル ID>.autoCompactWindow
+#     3. settings.json のトップレベルの autoCompactWindow
+#   どれもないか auto のときは、1M 以上のモデルなら 400000、それ以外はコンテキストウィンドウのサイズ
+#   どの場合も、コンテキストウィンドウのサイズを上限にする
+auto_compact_window() {
+  local model_id=$1 ctx_size=$2
+  local settings="${CLAUDE_CONFIG_DIR:-$HOME/.claude}/settings.json"
+
+  # モデル ID の末尾の [1m] などを除く
+  model_id="${model_id%%\[*}"
+
+  local window
+  window=$(normalize_window "${CLAUDE_CODE_AUTO_COMPACT_WINDOW:-}")
+  if [[ -z "$window" && -f "$settings" ]]; then
+    local configured
+    configured=$(jq -r --arg m "$model_id" '
+      first(
+        (.modelSettings[$m].autoCompactWindow?, .autoCompactWindow?)
+        | select(. != null)
+      ) // empty
+    ' "$settings" 2>/dev/null)
+    window=$(normalize_window "$configured")
+  fi
+
+  if [[ -z "$window" || "$window" == "auto" ]]; then
+    if (( ctx_size >= 1000000 )); then
+      window=400000
+    else
+      window=$ctx_size
+    fi
+  fi
+
+  (( window > ctx_size )) && window=$ctx_size
+  printf '%s' "$window"
+}
+
 # パスを短縮表示（$HOME -> ~、5 階層以上は末尾 3 階層のみ）
 shorten_dir() {
   local path=$1
@@ -141,10 +203,12 @@ MODEL_ID=$(echo "$input" | jq -r '.model.id // ""')
 EFFORT=$(echo "$input" | jq -r '.effort.level // ""')
 CWD=$(echo "$input" | jq -r '.workspace.current_dir // .cwd // ""')
 COST=$(echo "$input" | jq -r '.cost.total_cost_usd // 0')
-CTX_PCT=$(echo "$input" | jq -r '.context_window.used_percentage // 0')
-CTX_PCT=$(printf '%.0f' "$CTX_PCT")
 CTX_USED=$(echo "$input" | jq -r '.context_window.total_input_tokens // 0')
 CTX_SIZE=$(echo "$input" | jq -r '.context_window.context_window_size // 200000')
+# 使用率は自動コンパクトのサイズに対する割合（100% を超えても丸めない）
+CTX_WINDOW=$(auto_compact_window "$MODEL_ID" "$CTX_SIZE")
+CTX_PCT=0
+(( CTX_WINDOW > 0 )) && CTX_PCT=$(( (CTX_USED * 100 + CTX_WINDOW / 2) / CTX_WINDOW ))
 FH_PCT=$(echo "$input" | jq -r '.rate_limits.five_hour.used_percentage // empty')
 [[ -n "$FH_PCT" ]] && FH_PCT=$(printf '%.0f' "$FH_PCT")
 FH_RESET=$(echo "$input" | jq -r '.rate_limits.five_hour.resets_at // empty')
@@ -208,7 +272,7 @@ echo -e "$LINE1"
 MODEL_LABEL=$(model_label "$MODEL_ID" "$EFFORT")
 CTX_COLOR=$(color_for_usage "$CTX_PCT")
 CTX_BAR=$(make_bar "$CTX_PCT" "$CTX_W")
-CTX_TOKENS="$(fmt_tokens "$CTX_USED")/$(fmt_tokens "$CTX_SIZE")"
+CTX_TOKENS="$(fmt_tokens "$CTX_USED")/$(fmt_tokens "$CTX_WINDOW")"
 
 LINE2="🤖 ${MODEL_LABEL}  🧠 ${CTX_COLOR}${CTX_BAR} ${CTX_PCT}%${RESET} ${CTX_TOKENS}"
 
