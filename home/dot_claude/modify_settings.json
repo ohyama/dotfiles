@@ -1,9 +1,6 @@
 {{- /* chezmoi:modify-template */ -}}
 {{- $managed := `
 {
-  "enabledPlugins": {
-    "rally@rally-agent-kit": true
-  },
   "permissions": {
     "allow": [
       "Bash(docker compose config:*)",
