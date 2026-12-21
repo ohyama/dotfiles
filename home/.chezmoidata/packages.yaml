@@ -2,6 +2,7 @@ packages:
   darwin:
     taps:
       - "hashicorp/tap"
+      - "stablyai/orca"
       - "terraform-linters/tap"
     brews:
       - "actionlint"
@@ -43,6 +44,7 @@ packages:
       - "macwinzipper"
       - "notion"
       - "notion-calendar"
+      - "stablyai/orca/orca"
       - "parallels"
       - "postman"
       - "slack"
