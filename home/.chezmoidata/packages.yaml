@@ -20,6 +20,7 @@ packages:
       - "lazygit"
       - "neovim"
       - "ripgrep"
+      - "sqlcmd"
       - "starship"
       - "hashicorp/tap/terraform"
       - "terraform-docs"
