@@ -38,7 +38,7 @@
     //     "branchLayout" : "vertical",
     //     "hideAllDetails" : false,
     "openPortLinksInCmuxBrowser": false,
-    "openPullRequestLinksInCmuxBrowser": false,
+    "openPullRequestLinksInCmuxBrowser": false
     //     "showBranchDirectory" : true,
     //     "showCustomMetadata" : true,
     //     "showLog" : true,
@@ -109,15 +109,15 @@
     //       "*.localtest.me"
     //     ],
     "interceptTerminalOpenCommandInCmuxBrowser": false,
-    "openTerminalLinksInCmuxBrowser": false,
+    "openTerminalLinksInCmuxBrowser": false
     //     "reactGrabVersion" : "0.1.29",
-  //     "showImportHintOnBlankTabs" : true,
-  //     "showSearchSuggestions" : true,
-  //     "theme" : "system",
-  //     "urlsToAlwaysOpenExternally" : [
-  //
-  //     ]
-  },
+    //     "showImportHintOnBlankTabs" : true,
+    //     "showSearchSuggestions" : true,
+    //     "theme" : "system",
+    //     "urlsToAlwaysOpenExternally" : [
+    //
+    //     ]
+  }
 
   //   "shortcuts" : {
   //     "bindings" : {
