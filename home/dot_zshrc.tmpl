@@ -95,9 +95,6 @@ plugins=(
   zsh-syntax-highlighting
 )
 
-# git-worktree-runner (gtr) - must be before compinit
-eval "$(git gtr completion zsh)"
-
 source $ZSH/oh-my-zsh.sh
 
 # User configuration
@@ -143,22 +140,10 @@ setopt nolistbeep
 HISTFILE="/command-history/.command_history"
 {{- end }}
 
-## terminal
-# cmux 経由で起動されたターミナルで cmux 専用の TERMINFO が継承される問題への対策
-# 対策しないと VS Code のターミナルなどで nvim の発色が崩れます
-if [[ "$TERM_PROGRAM" != "ghostty" && -n "${TERMINFO:-}" ]]; then
-  unset TERMINFO
-fi
-
 {{- if eq .chezmoi.os "darwin" }}
 ## anyenv
 eval "$(anyenv init -)"
 {{- end }}
-
-# git-worktree-runner (gtr)
-_gtr_init="${XDG_CACHE_HOME:-$HOME/.cache}/gtr/init-gtr.zsh"
-[[ -f "$_gtr_init" ]] || eval "$(git gtr init zsh)" || true
-source "$_gtr_init" 2>/dev/null || true; unset _gtr_init
 
 ## Starship
 eval "$(starship init zsh)"

@@ -52,13 +52,6 @@ if [ -d "/Applications/Xcode.app" ]; then
   fi
 fi
 
-# cmux
-CMUX_BIN="/Applications/cmux.app/Contents/Resources/bin/cmux"
-CMUX_THEME_CONFIG="$HOME/Library/Application Support/com.cmuxterm.app/config.ghostty"
-if [ -x "$CMUX_BIN" ] && [ ! -s "$CMUX_THEME_CONFIG" ]; then
-  "$CMUX_BIN" themes set --light "Apple System Colors" --dark "Apple System Colors"
-fi
-
 # anyenv
 eval "$(anyenv init -)"
 if [ ! -d "${XDG_CONFIG_HOME:-${HOME}/.config}/anyenv/anyenv-install" ]; then
@@ -82,13 +75,6 @@ fi
 CLAUDE_BIN="$HOME/.local/bin/claude"
 if [ ! -x "$CLAUDE_BIN" ]; then
   curl -fsSL https://claude.ai/install.sh | bash
-fi
-
-# git-worktree-runner
-GWT_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/git-worktree-runner"
-if [ ! -d "$GWT_DIR" ]; then
-  git clone https://github.com/coderabbitai/git-worktree-runner.git "$GWT_DIR"
-  bash "$GWT_DIR/install.sh"
 fi
 
 # LazyVim
