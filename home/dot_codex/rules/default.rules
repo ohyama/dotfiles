@@ -43,30 +43,6 @@ prefix_rule(
     justification = "Allow commonly used Git commands",
 )
 
-prefix_rule(
-    pattern = ["git", "gtr", "new"],
-    decision = "allow",
-    justification = "Allow creating a worktree with git-worktree-runner",
-)
-
-prefix_rule(
-    pattern = ["git", "gtr", ["list", "rm", "clean"]],
-    decision = "allow",
-    justification = "Allow listing, removing, and cleaning git-worktree-runner worktrees",
-)
-
-prefix_rule(
-    pattern = ["git-gtr", "-v"],
-    decision = "allow",
-    justification = "Allow checking the installed git-worktree-runner version",
-)
-
-prefix_rule(
-    pattern = ["gtr", "cd"],
-    decision = "allow",
-    justification = "Allow changing to a git-worktree-runner worktree",
-)
-
 # Docker
 prefix_rule(
     pattern = [

@@ -2,7 +2,7 @@
 
 # サブディレクトリのGitリポジトリ状態を取得するスクリプト
 #
-# git worktree (git-gtr) 運用に対応し、各リポジトリ配下の worktree を
+# git worktree に対応し、各リポジトリ配下の worktree を
 # グループ化してインデント表示します。
 #
 # 使用方法:
